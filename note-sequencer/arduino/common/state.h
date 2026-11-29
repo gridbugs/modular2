@@ -24,6 +24,7 @@ static inline bool step_has_glide(step_t *step) {
 }
 
 #define MAX_SEQUENCE_LENGTH 16
+#define NUM_SEQUENCES 4
 
 typedef struct {
   step_t steps[MAX_SEQUENCE_LENGTH];
@@ -31,7 +32,7 @@ typedef struct {
 } sequence_t;
 
 typedef struct {
-  sequence_t sequence;
+  sequence_t sequences[NUM_SEQUENCES];
   step_index_t playback_index;
   step_index_t edit_index;
   mode_t mode;
@@ -80,4 +81,16 @@ static inline bool state_live_has_glide(state_t *state) {
 
 static inline bool state_is_live(state_t *state) {
   return state->live && state->mode == MODE_PROGRAM_OR_LIVE;
+}
+
+static inline sequence_t *state_current_edit_sequence(state_t *state) {
+  return &state->sequences[state->edit_index.sequence];
+}
+
+static inline sequence_t *state_current_playback_sequence(state_t *state) {
+  return &state->sequences[state->playback_index.sequence];
+}
+
+static inline step_t *state_get_step(state_t *state, step_index_t step_index) {
+  return &state->sequences[step_index.sequence].steps[step_index.step];
 }
