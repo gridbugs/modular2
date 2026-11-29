@@ -227,10 +227,13 @@ static void render_splash(void) {
   display_text("ESIS", 50, 80, WHITE, BLACK, 1);
 }
 
-static state_t state_prev;
 static state_t state_curr;
 
 static void handle_command(command_t command) {
+  // There's not enough memory to keep a copy of the state in .bss so it's
+  // copied from the global current state on each command.
+  state_t state_prev;
+  memcpy(&state_prev, &state_curr, sizeof(state_t));
   int fg = WHITE;
   int bg = BLACK;
   state_apply_command(&state_curr, command);
@@ -347,7 +350,6 @@ static void handle_command(command_t command) {
       break;
     }
   }
-  state_apply_command(&state_prev, command);
 }
 
 int main(void) {
@@ -360,7 +362,6 @@ int main(void) {
   display_init();
 
   state_init(&state_curr);
-  state_init(&state_prev);
 
   printf("Starting TWI event handler...\n\r");
 
