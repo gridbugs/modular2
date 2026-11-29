@@ -39,6 +39,7 @@ static bitmap_t space = {0};
 static bitmap_t dash = (bitmap_t){.rows = {0x00, 0x00, 0x00, 0x3F, 0x00, 0x00, 0x00}};
 static bitmap_t asterisk = (bitmap_t){.rows = {0x00, 0x66, 0x3C, 0xFF, 0x3C, 0x66, 0x00}};
 static bitmap_t hash = (bitmap_t){.rows = {0x36, 0x36, 0x7F, 0x36, 0x7F, 0x36, 0x36}};
+static bitmap_t less_than = (bitmap_t){.rows = {0x06, 0x0C, 0x18, 0x30, 0x18, 0x0C, 0x06}};
 
 static bitmap_t digits[] = {
   (bitmap_t){.rows = {0x3E, 0x63, 0x73, 0x7B, 0x6F, 0x67, 0x3E}}, // U+0030 (0)
@@ -92,6 +93,8 @@ bitmap_t *font_get_ascii_bitmap(char ch) {
     return &asterisk;
   } else if (ch == '#') {
     return &hash;
+  } else if (ch == '>') {
+    return &less_than;
   } else if (ch < DIGIT_INDEX_OFFSET) {
     // use hash to denote unknown char
     return &hash;
