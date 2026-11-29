@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 typedef enum {
   MODE_RUN,
   MODE_PROGRAM_OR_LIVE,
@@ -30,3 +32,14 @@ typedef enum {
   ACCENT_TYPE_FLAT,
   ACCENT_TYPE_FALL,
 } accent_type_t;
+
+// There are multiple sequences. This is the index of a particular step within
+// a particular sequence.
+typedef struct {
+  uint8_t sequence;
+  uint8_t step;
+} step_index_t;
+
+static inline step_index_t step_index(uint8_t sequence, uint8_t step) {
+  return (step_index_t){.sequence = sequence, .step = step};
+}

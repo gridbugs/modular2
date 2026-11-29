@@ -32,8 +32,8 @@ typedef struct {
 typedef struct {
   sequence_t sequence;
   uint8_t sequence_length;
-  uint8_t playback_index;
-  uint8_t edit_index;
+  step_index_t playback_index;
+  step_index_t edit_index;
   mode_t mode;
   clock_source_t clock_source;
   bool clock_state;

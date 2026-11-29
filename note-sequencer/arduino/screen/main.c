@@ -138,7 +138,7 @@ static void render_cursor_at(int index, char cursor_char, int fg, int bg) {
 }
 
 static void state_render_playback_cursor(state_t *state, char cursor_char, int fg, int bg) {
-  render_cursor_at(state->playback_index, cursor_char, fg, bg);
+  render_cursor_at(state->playback_index.step, cursor_char, fg, bg);
 }
 
 static void state_render_step(state_t *state, int step_index, int fg, int bg) {
@@ -150,7 +150,7 @@ static void state_render_step(state_t *state, int step_index, int fg, int bg) {
   }
   static char buf[32];
   int index_fg = GREY;
-  if (state->edit_index == step_index) {
+  if (state->edit_index.step == step_index) {
     bg = BLUE;
     index_fg = fg;
   }
@@ -208,7 +208,7 @@ static void state_render(state_t *state) {
   state_render_mode(state, fg, bg);
   for (int i = 0; i < MAX_SEQUENCE_LENGTH; i++) {
     state_render_step(state, i, fg, bg);
-    char cursor = (i == state->playback_index) ? '>' : ' ';
+    char cursor = (i == state->playback_index.step) ? '>' : ' ';
     render_cursor_at(i, cursor, fg, bg);
   }
   state_render_clock_source(state, fg, bg);
@@ -262,24 +262,24 @@ static void handle_command(command_t command) {
     }
     case COMMAND_SET_EDIT_INDEX: {
       // Clear the edit cursor at its previous position.
-      state_render_step(&state_curr, state_prev.edit_index, WHITE, BLACK);
+      state_render_step(&state_curr, state_prev.edit_index.step, WHITE, BLACK);
       // Render the edit cursor at its current position.
-      state_render_step(&state_curr, state_curr.edit_index, WHITE, BLACK);
+      state_render_step(&state_curr, state_curr.edit_index.step, WHITE, BLACK);
       break;
     }
     case COMMAND_SET_STEP_NOTE: {
-      uint8_t sequence_index = command.args.set_step_note.sequence_index;
-      state_render_step(&state_curr, sequence_index, fg, bg);
+      uint8_t step_index = command.args.set_step_note.step_index.step;
+      state_render_step(&state_curr, step_index, fg, bg);
       break;
     }
     case COMMAND_CLEAR_STEP_NOTE: {
-      uint8_t sequence_index = command.args.set_step_note.sequence_index;
-      state_render_step(&state_curr, sequence_index, fg, bg);
+      uint8_t step_index = command.args.set_step_note.step_index.step;
+      state_render_step(&state_curr, step_index, fg, bg);
       break;
     }
     case COMMAND_SET_STEP_FLAGS: {
-      uint8_t sequence_index = command.args.set_step_flags.sequence_index;
-      state_render_step(&state_curr, sequence_index, fg, bg);
+      uint8_t step_index = command.args.set_step_flags.step_index.step;
+      state_render_step(&state_curr, step_index, fg, bg);
       break;
     }
     case COMMAND_SET_LIVE_FLAGS: {

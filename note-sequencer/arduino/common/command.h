@@ -80,20 +80,20 @@ typedef struct {
       uint8_t progress;
     } glide_note;
     struct {
-      uint8_t sequence_index;
+      step_index_t step_index;
     } set_playback_index;
     struct {
-      uint8_t sequence_index;
+      step_index_t step_index;
     } set_edit_index;
     struct {
-      uint8_t sequence_index;
+      step_index_t step_index;
       uint8_t note_index;
     } set_step_note;
     struct {
-      uint8_t sequence_index;
+      step_index_t step_index;
     } clear_step_note;
     struct {
-      uint8_t sequence_index;
+      step_index_t step_index;
       uint8_t flags;
     } set_step_flags;
     struct {
@@ -161,53 +161,53 @@ static inline command_t command_set_note(uint8_t note_index) {
                      }};
 }
 
-static inline command_t command_set_playback_index(uint8_t sequence_index) {
+static inline command_t command_set_playback_index(step_index_t step_index) {
   return (command_t){.typ = COMMAND_SET_PLAYBACK_INDEX,
                      .args = {
                        .set_playback_index =
                          {
-                           .sequence_index = sequence_index,
+                           .step_index = step_index,
                          },
                      }};
 }
 
-static inline command_t command_set_edit_index(uint8_t sequence_index) {
+static inline command_t command_set_edit_index(step_index_t step_index) {
   return (command_t){.typ = COMMAND_SET_EDIT_INDEX,
                      .args = {
                        .set_edit_index =
                          {
-                           .sequence_index = sequence_index,
+                           .step_index = step_index,
                          },
                      }};
 }
 
-static inline command_t command_set_step_note(uint8_t sequence_index, uint8_t note_index) {
+static inline command_t command_set_step_note(step_index_t step_index, uint8_t note_index) {
   return (command_t){.typ = COMMAND_SET_STEP_NOTE,
                      .args = {
                        .set_step_note =
                          {
-                           .sequence_index = sequence_index,
+                           .step_index = step_index,
                            .note_index = note_index,
                          },
                      }};
 }
 
-static inline command_t command_clear_step_note(uint8_t sequence_index) {
+static inline command_t command_clear_step_note(step_index_t step_index) {
   return (command_t){.typ = COMMAND_CLEAR_STEP_NOTE,
                      .args = {
                        .clear_step_note =
                          {
-                           .sequence_index = sequence_index,
+                           .step_index = step_index,
                          },
                      }};
 }
 
-static inline command_t command_set_step_flags(uint8_t sequence_index, uint8_t flags) {
+static inline command_t command_set_step_flags(step_index_t step_index, uint8_t flags) {
   return (command_t){.typ = COMMAND_SET_STEP_FLAGS,
                      .args = {
                        .set_step_flags =
                          {
-                           .sequence_index = sequence_index,
+                           .step_index = step_index,
                            .flags = flags,
                          },
                      }};
