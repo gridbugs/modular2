@@ -5,7 +5,7 @@ void state_init(state_t *state) {
   state->mode = MODE_PROGRAM_OR_LIVE;
   state->clock_source = CLOCK_SOURCE_EXTERNAL;
   state->clock_state = false;
-  state->sequence_length = MAX_SEQUENCE_LENGTH;
+  state->sequence.length = MAX_SEQUENCE_LENGTH;
   state->playback_index.step = 0;
   state->playback_index.sequence = 0;
   state->edit_index.step = 0;
@@ -28,18 +28,18 @@ void state_init(state_t *state) {
 command_t state_command_add_to_playback_index(state_t *state, int8_t delta) {
   int8_t new_step_index = (((int8_t)state->playback_index.step) + delta);
   while (new_step_index < 0) {
-    new_step_index += state->sequence_length;
+    new_step_index += state->sequence.length;
   }
-  new_step_index = new_step_index % state->sequence_length;
+  new_step_index = new_step_index % state->sequence.length;
   return command_set_playback_index(step_index(state->playback_index.sequence, new_step_index));
 }
 
 command_t state_command_add_to_edit_index(state_t *state, int8_t delta) {
   int8_t new_step_index = (((int8_t)state->edit_index.step) + delta);
   while (new_step_index < 0) {
-    new_step_index += state->sequence_length;
+    new_step_index += state->sequence.length;
   }
-  new_step_index = new_step_index % state->sequence_length;
+  new_step_index = new_step_index % state->sequence.length;
   return command_set_edit_index(step_index(state->edit_index.sequence, new_step_index));
 }
 
@@ -108,7 +108,7 @@ static void set_field(state_t *state, setting_field_t setting_field, uint8_t val
       state->accent_size = value;
       break;
     case SETTING_FIELD_SEQUENCE_LENGTH:
-      state->sequence_length = value;
+      state->sequence.length = value;
       break;
     default:
     case SETTING_FIELD_NONE:

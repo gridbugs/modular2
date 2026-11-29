@@ -27,11 +27,11 @@ static inline bool step_has_glide(step_t *step) {
 
 typedef struct {
   step_t steps[MAX_SEQUENCE_LENGTH];
+  uint8_t length;
 } sequence_t;
 
 typedef struct {
   sequence_t sequence;
-  uint8_t sequence_length;
   step_index_t playback_index;
   step_index_t edit_index;
   mode_t mode;

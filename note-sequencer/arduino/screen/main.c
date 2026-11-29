@@ -144,7 +144,7 @@ static void state_render_playback_cursor(state_t *state, char cursor_char, int f
 static void state_render_step(state_t *state, int step_index, int fg, int bg) {
   int x = ((step_index * 2) / MAX_SEQUENCE_LENGTH) * 64;
   int y = SEQUENCE_TOP_Y + ((step_index % (MAX_SEQUENCE_LENGTH / 2)) * 8);
-  if (step_index >= state->sequence_length) {
+  if (step_index >= state->sequence.length) {
     display_text("        ", x, y, WHITE, BLACK, 0);
     return;
   }
@@ -196,7 +196,7 @@ static void state_render_setting(state_t *state, int fg, int bg) {
       sprintf(buf, "ACCSIZ: %3u/255", state->accent_size);
       break;
     case SETTING_FIELD_SEQUENCE_LENGTH:
-      sprintf(buf, "LENGTH: %3u/16", state->sequence_length);
+      sprintf(buf, "LENGTH: %3u/16", state->sequence.length);
       break;
   }
   display_text(buf, 0, y, fg, bg, 0);
@@ -312,9 +312,9 @@ static void handle_command(command_t command) {
     }
     case COMMAND_SET_FIELD: {
       if (command.args.set_field.setting_field == SETTING_FIELD_SEQUENCE_LENGTH) {
-        uint8_t original_length = state_prev.sequence_length;
-        uint8_t min_length = MIN_NAIVE(original_length, state_curr.sequence_length);
-        uint8_t max_length = MAX_NAIVE(original_length, state_curr.sequence_length);
+        uint8_t original_length = state_prev.sequence.length;
+        uint8_t min_length = MIN_NAIVE(original_length, state_curr.sequence.length);
+        uint8_t max_length = MAX_NAIVE(original_length, state_curr.sequence.length);
         for (uint8_t i = min_length; i < max_length; i++) {
           state_render_step(&state_curr, i, fg, bg);
         }
