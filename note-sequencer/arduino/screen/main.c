@@ -17,25 +17,29 @@
 #define DISPLAY_BACKLIGHT_BRIGHTNESS 0x10
 #define TWI_ADDRESS 0x42
 
-#define COMMAND_RING_SIZE 64
+#define COMMAND_RING_SIZE 32
 
 volatile command_t command_ring[COMMAND_RING_SIZE];
 volatile unsigned long int command_ring_next_write_index = 0;
 volatile unsigned long int command_ring_prev_read_index = 0;
 
-uint8_t command_bytes[64];
+#define COMMAND_BYTES_SIZE 32
+uint8_t command_bytes[COMMAND_BYTES_SIZE];
 int command_bytes_index = 0;
-command_t command_buf[32];
+command_t command_buf[16];
 
 ISR(TWI_vect) {
   switch (TWSR) {
     case TWI_SR_STATUS_SLAW:
       break;
-    case TWI_SR_STATUS_DATA:
-      command_bytes[command_bytes_index] = TWDR;
-      command_bytes_index++;
+    case TWI_SR_STATUS_DATA: {
+      if (command_bytes_index < COMMAND_BYTES_SIZE) {
+        command_bytes[command_bytes_index] = TWDR;
+        command_bytes_index++;
+      }
       break;
-    case TWI_SR_STATUS_STOP:
+    }
+    case TWI_SR_STATUS_STOP: {
       if (command_ring_next_write_index < (command_ring_prev_read_index + COMMAND_RING_SIZE)) {
         int num_commands = commands_from_bytes(command_bytes, command_buf);
         for (int i = 0; i < num_commands; i++) {
@@ -45,6 +49,7 @@ ISR(TWI_vect) {
       }
       command_bytes_index = 0;
       break;
+    }
     default:
       break;
   }
