@@ -265,7 +265,7 @@ static command_t state_command_add_to_accent_size(state_t *state, int8_t delta) 
 }
 
 static command_t state_command_add_to_sequence_length(state_t *state, int8_t delta) {
-  int16_t sequence_length = (int16_t)(state_current_edit_sequence(state)->length) + (int16_t)delta;
+  int16_t sequence_length = (int16_t)state->sequence.length + (int16_t)delta;
   uint8_t sequence_length_clamped = (uint8_t)CLAMP_NAIVE(1, sequence_length, MAX_SEQUENCE_LENGTH);
   return command_set_field(SETTING_FIELD_SEQUENCE_LENGTH, sequence_length_clamped);
 }
