@@ -5,7 +5,9 @@ void state_init(state_t *state) {
   state->mode = MODE_PROGRAM_OR_LIVE;
   state->clock_source = CLOCK_SOURCE_EXTERNAL;
   state->clock_state = false;
-  state->sequence.length = MAX_SEQUENCE_LENGTH;
+  for (int i = 0; i < NUM_SEQUENCES; i++) {
+    state->sequences[i].length = MAX_SEQUENCE_LENGTH;
+  }
   state->playback_index.step = 0;
   state->playback_index.sequence = 0;
   state->edit_index.step = 0;
@@ -26,20 +28,24 @@ void state_init(state_t *state) {
 // NB. This doesn't change the current sequence, only the current step within
 // the current sequence.
 command_t state_command_add_to_playback_index(state_t *state, int8_t delta) {
+  sequence_t *current_playback_sequence = state_current_playback_sequence(state);
   int8_t new_step_index = (((int8_t)state->playback_index.step) + delta);
   while (new_step_index < 0) {
-    new_step_index += state->sequence.length;
+    new_step_index += current_playback_sequence->length;
   }
-  new_step_index = new_step_index % state->sequence.length;
+  new_step_index = new_step_index % current_playback_sequence->length;
   return command_set_playback_index(step_index(state->playback_index.sequence, new_step_index));
 }
 
+// NB. This doesn't change the current sequence, only the current step within
+// the current sequence.
 command_t state_command_add_to_edit_index(state_t *state, int8_t delta) {
+  sequence_t *current_edit_sequence = state_current_edit_sequence(state);
   int8_t new_step_index = (((int8_t)state->edit_index.step) + delta);
   while (new_step_index < 0) {
-    new_step_index += state->sequence.length;
+    new_step_index += current_edit_sequence->length;
   }
-  new_step_index = new_step_index % state->sequence.length;
+  new_step_index = new_step_index % current_edit_sequence->length;
   return command_set_edit_index(step_index(state->edit_index.sequence, new_step_index));
 }
 
@@ -59,18 +65,20 @@ void state_clear_sequence(state_t *state) {
   state->edit_index.sequence = 0;
   state->playback_index.step = 0;
   state->playback_index.sequence = 0;
-  for (int i = 0; i < MAX_SEQUENCE_LENGTH; i++) {
-    step_t *step = &state->sequence.steps[i];
-    step->flags = 0;
+  for (int i = 0; i < NUM_SEQUENCES; i++) {
+    for (int j = 0; j < MAX_SEQUENCE_LENGTH; j++) {
+      step_t *step = &state->sequences[i].steps[j];
+      step->flags = 0;
+    }
   }
 }
 
 step_t *state_current_edit_step_ptr(state_t *state) {
-  return &state->sequence.steps[state->edit_index.step];
+  return &state_current_edit_sequence(state)->steps[state->edit_index.step];
 }
 
 step_t state_current_playback_step(state_t *state) {
-  return state->sequence.steps[state->playback_index.step];
+  return state_current_playback_sequence(state)->steps[state->playback_index.step];
 }
 
 bool state_current_has_glide(state_t *state) {
@@ -107,7 +115,7 @@ static void set_field(state_t *state, setting_field_t setting_field, uint8_t val
       state->accent_size = value;
       break;
     case SETTING_FIELD_SEQUENCE_LENGTH:
-      state->sequence.length = value;
+      state_current_edit_sequence(state)->length = value;
       break;
     default:
     case SETTING_FIELD_NONE:
@@ -129,21 +137,21 @@ void state_apply_command(state_t *state, command_t command) {
       state->edit_index = command.args.set_edit_index.step_index;
       break;
     case COMMAND_SET_STEP_NOTE: {
-      uint8_t step_index = command.args.set_step_note.step_index.step;
-      step_t *step = &state->sequence.steps[step_index];
+      step_index_t step_index = command.args.set_step_note.step_index;
+      step_t *step = state_get_step(state, step_index);
       step->note_index = command.args.set_step_note.note_index;
       step->flags |= FLAG_ENABLE;
       break;
     }
     case COMMAND_CLEAR_STEP_NOTE: {
-      uint8_t step_index = command.args.set_step_note.step_index.step;
-      step_t *step = &state->sequence.steps[step_index];
+      step_index_t step_index = command.args.set_step_note.step_index;
+      step_t *step = state_get_step(state, step_index);
       step->flags &= ~FLAG_ENABLE;
       break;
     }
     case COMMAND_SET_STEP_FLAGS: {
-      uint8_t step_index = command.args.set_step_flags.step_index.step;
-      step_t *step = &state->sequence.steps[step_index];
+      step_index_t step_index = command.args.set_step_flags.step_index;
+      step_t *step = state_get_step(state, step_index);
       step->flags = command.args.set_step_flags.flags;
       break;
     }
