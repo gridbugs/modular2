@@ -158,7 +158,7 @@ static void state_render_step(state_t *state, int step_index, int fg, int bg) {
   sprintf(buf, "%02d", step_index + 1);
   display_text(buf, x + 8, y, index_fg, bg, 0);
   step_t *step = &sequence->steps[step_index];
-  if (step->enabled) {
+  if (step_has_enable(step)) {
     const char *name = note_name(step->note_index);
     uint8_t octave = note_octave(step->note_index);
     sprintf(buf, "%s%d", name, octave);

@@ -6,14 +6,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FLAG_ACCENT BIT(0)
-#define FLAG_GLIDE BIT(1)
+#define FLAG_ENABLE BIT(0)
+#define FLAG_ACCENT BIT(1)
+#define FLAG_GLIDE BIT(2)
 
 typedef struct {
   uint8_t note_index;
-  bool enabled;
   uint8_t flags;
 } step_t;
+
+static inline bool step_has_enable(step_t *step) {
+  return (step->flags & FLAG_ENABLE) != 0;
+}
 
 static inline bool step_has_accent(step_t *step) {
   return (step->flags & FLAG_ACCENT) != 0;

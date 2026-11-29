@@ -68,7 +68,6 @@ void state_clear_sequence(state_t *state) {
   for (int i = 0; i < NUM_SEQUENCES; i++) {
     for (int j = 0; j < MAX_SEQUENCE_LENGTH; j++) {
       step_t *step = &state->sequences[i].steps[j];
-      step->enabled = false;
       step->flags = 0;
     }
   }
@@ -141,13 +140,13 @@ void state_apply_command(state_t *state, command_t command) {
       step_index_t step_index = command.args.set_step_note.step_index;
       step_t *step = state_get_step(state, step_index);
       step->note_index = command.args.set_step_note.note_index;
-      step->enabled = true;
+      step->flags |= FLAG_ENABLE;
       break;
     }
     case COMMAND_CLEAR_STEP_NOTE: {
       step_index_t step_index = command.args.set_step_note.step_index;
       step_t *step = state_get_step(state, step_index);
-      step->enabled = false;
+      step->flags &= ~FLAG_ENABLE;
       break;
     }
     case COMMAND_SET_STEP_FLAGS: {

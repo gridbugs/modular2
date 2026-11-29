@@ -545,7 +545,7 @@ int main(void) {
         if (st.mode == MODE_RUN) {
           push_and_apply_command(&cb, &st, state_command_add_to_playback_index(&st, 1));
           current_step = state_current_playback_step(&st);
-          if (current_step.enabled) {
+          if (step_has_enable(&current_step)) {
             new_current_note = current_step.note_index;
           }
           if (!state_is_live(&st)) {
@@ -725,7 +725,7 @@ int main(void) {
       case MODE_RUN:
         uint16_t prev_note_duration_scaled =
           (prev_note_duration * (uint16_t)st.gate_duration_ratio) / 255;
-        if (current_step.enabled && (note_timer_value() < prev_note_duration_scaled)) {
+        if (step_has_enable(&current_step) && (note_timer_value() < prev_note_duration_scaled)) {
           gate_on();
         } else {
           gate_off();
