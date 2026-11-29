@@ -1,4 +1,5 @@
 #include "command.h"
+#include "debug.h"
 #include "display.h"
 #include "note.h"
 #include "note_indices.h"
@@ -11,7 +12,6 @@
 #include <avr/io.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #define DISPLAY_BACKLIGHT_BRIGHTNESS 0x10
@@ -239,7 +239,7 @@ static void handle_command(command_t command) {
   state_apply_command(&state_curr, command);
   switch (command.typ) {
     case COMMAND_HELLO: {
-      printf("Hello, World!\n\r");
+      dprintf("Hello, World!\n\r");
       break;
     }
     case COMMAND_SHOW_SPLASH: {
@@ -355,15 +355,17 @@ static void handle_command(command_t command) {
 int main(void) {
   timer2_init_pwm_port_d_bit_3(DISPLAY_BACKLIGHT_BRIGHTNESS);
 
+#ifdef DEBUG_PRINTING
   USART0_init();
+#endif
 
-  printf("UART initialized\n\r");
+  dprintf("UART initialized\n\r");
 
   display_init();
 
   state_init(&state_curr);
 
-  printf("Starting TWI event handler...\n\r");
+  dprintf("Starting TWI event handler...\n\r");
 
   sei();
 

@@ -41,7 +41,8 @@ void display_text(
     for (int j = 0; j < window.w; j++) {
       char ch = text[(j >> 3) >> scale_radix];
       bitmap_t *bitmap = font_get_ascii_bitmap(ch);
-      uint8_t row = bitmap->rows[i >> scale_radix];
+      int row_index = i >> scale_radix;
+      uint8_t row = row_index == 7 ? 0 : bitmap->rows[row_index];
       uint8_t col = (j >> scale_radix) & 7;
       uint16_t colour = bg;
       if (row & BIT(col)) {
