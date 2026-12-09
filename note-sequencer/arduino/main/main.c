@@ -706,7 +706,7 @@ int main(void) {
           default:
         }
       } else if (key == KEY_CLOCK_SOURCE) {
-        push_and_apply_command(&cb, &st, command_set_edit_mode(CLOCK_SOURCE_EXTERNAL));
+        push_and_apply_command(&cb, &st, command_set_clock_source(CLOCK_SOURCE_EXTERNAL));
         set_clock_source(CLOCK_SOURCE_EXTERNAL);
       }
       key_note += (st.octave * 12);
