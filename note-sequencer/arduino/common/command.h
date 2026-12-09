@@ -84,6 +84,7 @@ typedef struct {
     } glide_note;
     struct {
       step_index_t step_index;
+      uint8_t phrase_index;
     } set_playback_index;
     struct {
       step_index_t step_index;
@@ -167,12 +168,13 @@ static inline command_t command_set_note(uint8_t note_index) {
                      }};
 }
 
-static inline command_t command_set_playback_index(step_index_t step_index) {
+static inline command_t command_set_playback_index(step_index_t step_index, uint8_t phrase_index) {
   return (command_t){.typ = COMMAND_SET_PLAYBACK_INDEX,
                      .args = {
                        .set_playback_index =
                          {
                            .step_index = step_index,
+                           .phrase_index = phrase_index,
                          },
                      }};
 }

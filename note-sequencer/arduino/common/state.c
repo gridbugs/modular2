@@ -22,18 +22,23 @@ void state_init(state_t *state) {
   state->accent_type = ACCENT_TYPE_FLAT;
   state->accent_duration_ratio = 127;
   state->accent_size = 255;
+  state->phrase.index = 0;
+  state->phrase.length = 4;
 }
 
 // NB. This doesn't change the current sequence, only the current step within
 // the current sequence.
-command_t state_command_add_to_playback_index(state_t *state, int8_t delta) {
+command_t state_command_increment_playback_index(state_t *state) {
   sequence_t *current_playback_sequence = state_current_playback_sequence(state);
-  int8_t new_step_index = (((int8_t)state->playback_index.step) + delta);
-  while (new_step_index < 0) {
-    new_step_index += current_playback_sequence->length;
+  step_index_t new_playback_index = state->playback_index;
+  uint8_t new_phrase_index = state->phrase.index;
+  new_playback_index.step += 1;
+  if (new_playback_index.step >= current_playback_sequence->length) {
+    new_phrase_index = (new_phrase_index + 1) % state->phrase.length;
+    new_playback_index.step = 0;
+    new_playback_index.sequence = state->phrase.sequence_indices[new_phrase_index];
   }
-  new_step_index = new_step_index % current_playback_sequence->length;
-  return command_set_playback_index(step_index(state->playback_index.sequence, new_step_index));
+  return command_set_playback_index(new_playback_index, new_phrase_index);
 }
 
 // NB. This doesn't change the current sequence, only the current step within
@@ -133,6 +138,7 @@ void state_apply_command(state_t *state, command_t command) {
       break;
     case COMMAND_SET_PLAYBACK_INDEX:
       state->playback_index = command.args.set_playback_index.step_index;
+      state->phrase.index = command.args.set_playback_index.phrase_index;
       break;
     case COMMAND_SET_EDIT_INDEX:
       step_index_t step_index = command.args.set_edit_index.step_index;

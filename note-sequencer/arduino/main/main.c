@@ -547,7 +547,7 @@ int main(void) {
       case CLOCK_EVENT_RISING_EDGE: {
         push_and_apply_command(&cb, &st, command_set_clock(true));
         if (st.mode == MODE_RUN) {
-          push_and_apply_command(&cb, &st, state_command_add_to_playback_index(&st, 1));
+          push_and_apply_command(&cb, &st, state_command_increment_playback_index(&st));
           current_step = state_current_playback_step(&st);
           if (step_has_enable(&current_step)) {
             new_current_note = current_step.note_index;
@@ -718,6 +718,7 @@ int main(void) {
           case KEY_WITH_SHIFT_SET_GLIDE:
           case KEY_WITH_SHIFT_SET_ACCENT_DURATION_RATIO:
           case KEY_WITH_SHIFT_SET_ACCENT_SIZE:
+          case KEY_WITH_SHIFT_SET_SEQUENCE_LENGTH:
             if (st.setting_field != SETTING_FIELD_NONE) {
               push_and_apply_command(&cb, &st, command_setting_field(SETTING_FIELD_NONE));
             }

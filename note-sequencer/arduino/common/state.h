@@ -37,6 +37,12 @@ typedef struct {
 } sequence_t;
 
 typedef struct {
+  uint8_t sequence_indices[MAX_SEQUENCE_LENGTH];
+  uint8_t index;
+  uint8_t length;
+} phrase_t;
+
+typedef struct {
   sequence_t sequences[NUM_SEQUENCES];
   step_index_t playback_index;
   uint8_t edit_sequence_index;
@@ -55,11 +61,12 @@ typedef struct {
   accent_type_t accent_type;
   uint8_t accent_duration_ratio;
   uint8_t accent_size;
+  phrase_t phrase;
 } state_t;
 
 void state_init(state_t *state);
 void state_add_to_playback_index(state_t *state, int8_t delta);
-command_t state_command_add_to_playback_index(state_t *state, int8_t delta);
+command_t state_command_increment_playback_index(state_t *state);
 command_t state_command_add_to_edit_index(state_t *state, int8_t delta);
 
 // Toggles flags set in the bitfield `flags` of the live flags in live mode or

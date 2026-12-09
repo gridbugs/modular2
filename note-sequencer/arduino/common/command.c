@@ -22,12 +22,12 @@ int command_type_num_bytes(command_type_t command_type) {
     case COMMAND_SET_EDIT_SEQUENCE:
       return 2;
     case COMMAND_SET_FIELD:
-    case COMMAND_SET_PLAYBACK_INDEX:
     case COMMAND_SET_EDIT_INDEX:
     case COMMAND_CLEAR_STEP_NOTE:
       return 3;
     case COMMAND_SET_STEP_NOTE:
     case COMMAND_SET_STEP_FLAGS:
+    case COMMAND_SET_PLAYBACK_INDEX:
       return 4;
   }
   return 0;
@@ -49,7 +49,8 @@ int command_to_bytes(command_t command, uint8_t *bytes) {
     case COMMAND_SET_PLAYBACK_INDEX:
       bytes[1] = command.args.set_playback_index.step_index.sequence;
       bytes[2] = command.args.set_playback_index.step_index.step;
-      return 3;
+      bytes[3] = command.args.set_playback_index.phrase_index;
+      return 4;
     case COMMAND_SET_EDIT_INDEX:
       bytes[1] = command.args.set_edit_index.step_index.sequence;
       bytes[2] = command.args.set_edit_index.step_index.step;
@@ -129,7 +130,7 @@ command_t command_from_bytes(uint8_t *bytes) {
     case COMMAND_SET_NOTE:
       return command_set_note(bytes[1]);
     case COMMAND_SET_PLAYBACK_INDEX:
-      return command_set_playback_index(step_index(bytes[1], bytes[2]));
+      return command_set_playback_index(step_index(bytes[1], bytes[2]), bytes[3]);
     case COMMAND_SET_EDIT_INDEX:
       return command_set_edit_index(step_index(bytes[1], bytes[2]));
     case COMMAND_SET_STEP_NOTE:

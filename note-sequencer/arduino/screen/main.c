@@ -96,14 +96,14 @@ static void state_render_clock_state(state_t *state, int fg, int bg) {
 static void state_render_clock_source(state_t *state, int fg, int bg) {
   static char buf[16];
   char *source_name = state->clock_source == CLOCK_SOURCE_EXTERNAL ? "EXT" : "INT";
-  sprintf(buf, "CLK: %s", source_name);
+  sprintf(buf, "CK:%s", source_name);
   display_text(buf, 0, 120, fg, bg, 0);
 }
 
 static void state_render_edit_mode(state_t *state, int fg, int bg) {
   static char buf[16];
   char *mode_string = state->edit_mode == EDIT_MODE_STEP ? "STEP   " : "INPLACE";
-  sprintf(buf, "EDT: %s", mode_string);
+  sprintf(buf, "ED:%s", mode_string);
   display_text(buf, 0, 112, fg, bg, 0);
 }
 
@@ -121,11 +121,17 @@ static void state_render_accent_type(state_t *state, int fg, int bg) {
       accent_string = "FALL";
       break;
   }
-  sprintf(buf, "ACC: %s", accent_string);
+  sprintf(buf, "AC:%s", accent_string);
   display_text(buf, 0, 104, fg, bg, 0);
 }
 
-static void state_render_edit_sequence(state_t *state, int fg, int bg) {
+static void state_render_phrase(state_t *state, int fg, int bg) {
+  char buf[16];
+  sprintf(buf, "PH:%d/%d", state->phrase.index + 1, state->phrase.length);
+  display_text(buf, 64, 104, fg, bg, 0);
+}
+
+static void state_render_indices(state_t *state, int fg, int bg) {
   char buf0[5] = {'E', 'D', ':', '1' + state->edit_sequence_index, '\0'};
   display_text(buf0, 48, 0, fg, bg, 0);
   char buf1[5] = {'P', 'L', ':', '1' + state->playback_index.sequence, '\0'};
@@ -220,7 +226,7 @@ static void state_render(state_t *state) {
   int fg = WHITE;
   int bg = BLACK;
   state_render_mode(state, fg, bg);
-  state_render_edit_sequence(state, fg, bg);
+  state_render_indices(state, fg, bg);
   state_render_octave(state, fg, bg);
   bool is_playback_cursor_on_current_sequence =
     state->playback_index.sequence == state->edit_sequence_index;
@@ -233,6 +239,7 @@ static void state_render(state_t *state) {
   }
   state_render_clock_source(state, fg, bg);
   state_render_accent_type(state, fg, bg);
+  state_render_phrase(state, fg, bg);
   state_render_edit_mode(state, fg, bg);
 }
 
@@ -283,6 +290,8 @@ static void handle_command(command_t command) {
         // playback cursor in within the currently edited sequence.
         state_render_playback_cursor(&state_curr, '>', fg, bg);
       }
+      state_render_phrase(&state_curr, fg, bg);
+      state_render_indices(&state_curr, fg, bg);
       break;
     }
     case COMMAND_SET_EDIT_INDEX: {
