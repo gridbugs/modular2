@@ -10,8 +10,7 @@ void state_init(state_t *state) {
   }
   state->playback_index.step = 0;
   state->playback_index.sequence = 0;
-  state->edit_index.step = 0;
-  state->edit_index.sequence = 0;
+  state->edit_sequence_index = 0;
   state->tempo_bpm = 60;
   state->ticks_per_beat = 4;
   state->setting_field = SETTING_FIELD_NONE;
@@ -41,12 +40,12 @@ command_t state_command_add_to_playback_index(state_t *state, int8_t delta) {
 // the current sequence.
 command_t state_command_add_to_edit_index(state_t *state, int8_t delta) {
   sequence_t *current_edit_sequence = state_current_edit_sequence(state);
-  int8_t new_step_index = (((int8_t)state->edit_index.step) + delta);
+  int8_t new_step_index = (((int8_t)state_current_sequence_step_index(state)) + delta);
   while (new_step_index < 0) {
     new_step_index += current_edit_sequence->length;
   }
   new_step_index = new_step_index % current_edit_sequence->length;
-  return command_set_edit_index(step_index(state->edit_index.sequence, new_step_index));
+  return command_set_edit_index(step_index(state->edit_sequence_index, new_step_index));
 }
 
 command_t state_command_toggle_flags(state_t *state, uint8_t flags) {
@@ -56,25 +55,27 @@ command_t state_command_toggle_flags(state_t *state, uint8_t flags) {
   } else {
     step_t *step = state_current_edit_step_ptr(state);
     step->flags ^= flags;
-    return command_set_step_flags(state->edit_index, step->flags);
+    return command_set_step_flags(state_edit_index(state), step->flags);
   }
 }
 
 void state_clear_sequence(state_t *state) {
-  state->edit_index.step = 0;
-  state->edit_index.sequence = 0;
+  state->edit_sequence_index = 0;
   state->playback_index.step = 0;
   state->playback_index.sequence = 0;
   for (int i = 0; i < NUM_SEQUENCES; i++) {
+    sequence_t *sequence = &state->sequences[i];
+    sequence->edit_step_index = 0;
     for (int j = 0; j < MAX_SEQUENCE_LENGTH; j++) {
-      step_t *step = &state->sequences[i].steps[j];
+      step_t *step = &sequence->steps[j];
       step->flags = 0;
     }
   }
 }
 
 step_t *state_current_edit_step_ptr(state_t *state) {
-  return &state_current_edit_sequence(state)->steps[state->edit_index.step];
+  sequence_t *current_edit_sequence = state_current_edit_sequence(state);
+  return &current_edit_sequence->steps[current_edit_sequence->edit_step_index];
 }
 
 step_t state_current_playback_step(state_t *state) {
@@ -134,7 +135,10 @@ void state_apply_command(state_t *state, command_t command) {
       state->playback_index = command.args.set_playback_index.step_index;
       break;
     case COMMAND_SET_EDIT_INDEX:
-      state->edit_index = command.args.set_edit_index.step_index;
+      step_index_t step_index = command.args.set_edit_index.step_index;
+      state->edit_sequence_index = step_index.sequence;
+      sequence_t *current_edit_sequence = &state->sequences[step_index.sequence];
+      current_edit_sequence->edit_step_index = step_index.step;
       break;
     case COMMAND_SET_STEP_NOTE: {
       step_index_t step_index = command.args.set_step_note.step_index;
@@ -187,6 +191,9 @@ void state_apply_command(state_t *state, command_t command) {
       break;
     case COMMAND_SET_ACCENT_TYPE:
       state->accent_type = command.args.set_accent_type.accent_type;
+      break;
+    case COMMAND_SET_EDIT_SEQUENCE:
+      state->edit_sequence_index = command.args.set_edit_sequence.edit_sequence_index;
       break;
   }
 }

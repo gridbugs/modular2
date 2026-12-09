@@ -19,6 +19,7 @@ int command_type_num_bytes(command_type_t command_type) {
     case COMMAND_SET_LIVE_FLAGS:
     case COMMAND_SET_EDIT_MODE:
     case COMMAND_SET_ACCENT_TYPE:
+    case COMMAND_SET_EDIT_SEQUENCE:
       return 2;
     case COMMAND_SET_FIELD:
     case COMMAND_SET_PLAYBACK_INDEX:
@@ -98,6 +99,9 @@ int command_to_bytes(command_t command, uint8_t *bytes) {
     case COMMAND_SET_ACCENT_TYPE:
       bytes[1] = command.args.set_accent_type.accent_type;
       return 2;
+    case COMMAND_SET_EDIT_SEQUENCE:
+      bytes[1] = command.args.set_edit_sequence.edit_sequence_index;
+      return 2;
   }
   __builtin_unreachable();
 }
@@ -156,6 +160,8 @@ command_t command_from_bytes(uint8_t *bytes) {
       return command_set_edit_mode(bytes[1]);
     case COMMAND_SET_ACCENT_TYPE:
       return command_set_accent_type(bytes[1]);
+    case COMMAND_SET_EDIT_SEQUENCE:
+      return command_set_edit_sequence(bytes[1]);
   }
   PANIC("Unexpected command type: %d", bytes[0]);
 }

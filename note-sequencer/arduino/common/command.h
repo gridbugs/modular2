@@ -67,6 +67,9 @@ typedef enum {
 
   // Set the accent type.
   COMMAND_SET_ACCENT_TYPE,
+
+  // Set the sequence index currently being edited and displayed on the screen.
+  COMMAND_SET_EDIT_SEQUENCE,
 } command_type_t;
 
 typedef struct {
@@ -136,6 +139,9 @@ typedef struct {
     struct {
       accent_type_t accent_type;
     } set_accent_type;
+    struct {
+      uint8_t edit_sequence_index;
+    } set_edit_sequence;
   } args;
 } command_t;
 
@@ -314,6 +320,16 @@ static inline command_t command_set_accent_type(accent_type_t accent_type) {
                        .set_accent_type =
                          {
                            .accent_type = accent_type,
+                         },
+                     }};
+}
+
+static inline command_t command_set_edit_sequence(uint8_t edit_sequence_index) {
+  return (command_t){.typ = COMMAND_SET_EDIT_SEQUENCE,
+                     .args = {
+                       .set_edit_sequence =
+                         {
+                           .edit_sequence_index = edit_sequence_index,
                          },
                      }};
 }

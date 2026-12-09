@@ -195,6 +195,10 @@ typedef enum {
 #define KEY_WITH_SHIFT_OCTAVE_UP KEY_NOTE_B_1
 #define KEY_WITH_SHIFT_TOGGLE_LIVE KEY_NOTE_C_2
 #define KEY_WITH_SHIFT_SET_SEQUENCE_LENGTH KEY_NOTE_C_SHARP_2
+#define KEY_WITH_SHIFT_SEQUENCE_1 KEY_NOTE_D_2
+#define KEY_WITH_SHIFT_SEQUENCE_2 KEY_NOTE_E_2
+#define KEY_WITH_SHIFT_SEQUENCE_3 KEY_NOTE_F_2
+#define KEY_WITH_SHIFT_SEQUENCE_4 KEY_NOTE_G_2
 
 // This is a bit in the raw key matrix input, not the key_note_t type.
 #define KEY_SHIFT_BIT BIT(0)
@@ -647,6 +651,18 @@ int main(void) {
                 &st,
                 command_setting_field(SETTING_FIELD_SEQUENCE_LENGTH));
               break;
+            case KEY_WITH_SHIFT_SEQUENCE_1:
+              push_and_apply_command(&cb, &st, command_set_edit_sequence(0));
+              break;
+            case KEY_WITH_SHIFT_SEQUENCE_2:
+              push_and_apply_command(&cb, &st, command_set_edit_sequence(1));
+              break;
+            case KEY_WITH_SHIFT_SEQUENCE_3:
+              push_and_apply_command(&cb, &st, command_set_edit_sequence(2));
+              break;
+            case KEY_WITH_SHIFT_SEQUENCE_4:
+              push_and_apply_command(&cb, &st, command_set_edit_sequence(3));
+              break;
             default:
           }
         } else {
@@ -660,7 +676,10 @@ int main(void) {
             note_timer_reset();
           } else {
             // Set the current step to the newly pressed note.
-            push_and_apply_command(&cb, &st, command_set_step_note(st.edit_index, key_note));
+            push_and_apply_command(
+              &cb,
+              &st,
+              command_set_step_note(state_edit_index(&st), key_note));
             if (st.edit_mode == EDIT_MODE_STEP) {
               push_and_apply_command(&cb, &st, state_command_add_to_edit_index(&st, 1));
             }
@@ -671,7 +690,7 @@ int main(void) {
           push_and_apply_command(&cb, &st, command_clear_sequence());
         } else {
           // Clear the current step
-          push_and_apply_command(&cb, &st, command_clear_step_note(st.edit_index));
+          push_and_apply_command(&cb, &st, command_clear_step_note(state_edit_index(&st)));
           if (st.edit_mode == EDIT_MODE_STEP) {
             push_and_apply_command(&cb, &st, state_command_add_to_edit_index(&st, 1));
           }
@@ -757,7 +776,7 @@ int main(void) {
             &st,
             state_command_add_to_edit_index(&st, rotary_encoder_delta));
           if (clear) {
-            push_and_apply_command(&cb, &st, command_clear_step_note(st.edit_index));
+            push_and_apply_command(&cb, &st, command_clear_step_note(state_edit_index(&st)));
           }
           break;
         case SETTING_FIELD_TEMPO_BPM:

@@ -125,6 +125,13 @@ static void state_render_accent_type(state_t *state, int fg, int bg) {
   display_text(buf, 0, 104, fg, bg, 0);
 }
 
+static void state_render_edit_sequence(state_t *state, int fg, int bg) {
+  char buf0[5] = {'E', 'D', ':', '1' + state->edit_sequence_index, '\0'};
+  display_text(buf0, 48, 0, fg, bg, 0);
+  char buf1[5] = {'P', 'L', ':', '1' + state->playback_index.sequence, '\0'};
+  display_text(buf1, 48, 8, fg, bg, 0);
+}
+
 static void state_render_octave(state_t *state, int fg, int bg) {
   static char buf[2] = {0};
   display_text("OCT:", 88, 0, fg, bg, 0);
@@ -156,7 +163,7 @@ static void state_render_step(state_t *state, int step_index, int fg, int bg) {
   }
   static char buf[32];
   int index_fg = GREY;
-  if (state->edit_index.step == step_index) {
+  if (state_current_sequence_step_index(state) == step_index) {
     bg = BLUE;
     index_fg = fg;
   }
@@ -213,13 +220,18 @@ static void state_render(state_t *state) {
   int fg = WHITE;
   int bg = BLACK;
   state_render_mode(state, fg, bg);
+  state_render_edit_sequence(state, fg, bg);
+  state_render_octave(state, fg, bg);
+  bool is_playback_cursor_on_current_sequence =
+    state->playback_index.sequence == state->edit_sequence_index;
   for (int i = 0; i < MAX_SEQUENCE_LENGTH; i++) {
     state_render_step(state, i, fg, bg);
-    char cursor = (i == state->playback_index.step) ? '>' : ' ';
-    render_cursor_at(i, cursor, fg, bg);
+    if (is_playback_cursor_on_current_sequence) {
+      char cursor = (i == state->playback_index.step) ? '>' : ' ';
+      render_cursor_at(i, cursor, fg, bg);
+    }
   }
   state_render_clock_source(state, fg, bg);
-  state_render_octave(state, fg, bg);
   state_render_accent_type(state, fg, bg);
   state_render_edit_mode(state, fg, bg);
 }
@@ -266,15 +278,18 @@ static void handle_command(command_t command) {
     case COMMAND_SET_PLAYBACK_INDEX: {
       // Clear the playback cursor at its previous position.
       state_render_playback_cursor(&state_prev, ' ', fg, bg);
-      // Render the playback cursor at its current position.
-      state_render_playback_cursor(&state_curr, '>', fg, bg);
+      if (state_curr.playback_index.sequence == state_curr.edit_sequence_index) {
+        // Render the playback cursor at its current position but only if the
+        // playback cursor in within the currently edited sequence.
+        state_render_playback_cursor(&state_curr, '>', fg, bg);
+      }
       break;
     }
     case COMMAND_SET_EDIT_INDEX: {
       // Clear the edit cursor at its previous position.
-      state_render_step(&state_curr, state_prev.edit_index.step, WHITE, BLACK);
+      state_render_step(&state_curr, state_current_sequence_step_index(&state_prev), WHITE, BLACK);
       // Render the edit cursor at its current position.
-      state_render_step(&state_curr, state_curr.edit_index.step, WHITE, BLACK);
+      state_render_step(&state_curr, state_current_sequence_step_index(&state_curr), WHITE, BLACK);
       break;
     }
     case COMMAND_SET_STEP_NOTE: {
@@ -352,6 +367,10 @@ static void handle_command(command_t command) {
     }
     case COMMAND_SET_ACCENT_TYPE: {
       state_render_accent_type(&state_curr, fg, bg);
+      break;
+    }
+    case COMMAND_SET_EDIT_SEQUENCE: {
+      state_render(&state_curr);
       break;
     }
   }
