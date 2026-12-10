@@ -20,10 +20,13 @@ int command_type_num_bytes(command_type_t command_type) {
     case COMMAND_SET_EDIT_MODE:
     case COMMAND_SET_ACCENT_TYPE:
     case COMMAND_SET_EDIT_SEQUENCE:
+    case COMMAND_SET_TABLE_MODE:
+    case COMMAND_SET_PHRASE_EDIT_INDEX:
       return 2;
     case COMMAND_SET_FIELD:
     case COMMAND_SET_EDIT_INDEX:
     case COMMAND_CLEAR_STEP_NOTE:
+    case COMMAND_SET_PHRASE_ENTRY:
       return 3;
     case COMMAND_SET_STEP_NOTE:
     case COMMAND_SET_STEP_FLAGS:
@@ -103,6 +106,16 @@ int command_to_bytes(command_t command, uint8_t *bytes) {
     case COMMAND_SET_EDIT_SEQUENCE:
       bytes[1] = command.args.set_edit_sequence.edit_sequence_index;
       return 2;
+    case COMMAND_SET_TABLE_MODE:
+      bytes[1] = command.args.set_table_mode.table_mode;
+      return 2;
+    case COMMAND_SET_PHRASE_EDIT_INDEX:
+      bytes[1] = command.args.set_phrase_edit_index.phrase_edit_index;
+      return 2;
+    case COMMAND_SET_PHRASE_ENTRY:
+      bytes[1] = command.args.set_phrase_entry.phrase_index;
+      bytes[2] = command.args.set_phrase_entry.sequence_index;
+      return 3;
   }
   __builtin_unreachable();
 }
@@ -163,6 +176,12 @@ command_t command_from_bytes(uint8_t *bytes) {
       return command_set_accent_type(bytes[1]);
     case COMMAND_SET_EDIT_SEQUENCE:
       return command_set_edit_sequence(bytes[1]);
+    case COMMAND_SET_TABLE_MODE:
+      return command_set_table_mode(bytes[1]);
+    case COMMAND_SET_PHRASE_EDIT_INDEX:
+      return command_set_phrase_edit_index(bytes[1]);
+    case COMMAND_SET_PHRASE_ENTRY:
+      return command_set_phrase_entry(bytes[1], bytes[2]);
   }
   PANIC("Unexpected command type: %d", bytes[0]);
 }

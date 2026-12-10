@@ -70,6 +70,15 @@ typedef enum {
 
   // Set the sequence index currently being edited and displayed on the screen.
   COMMAND_SET_EDIT_SEQUENCE,
+
+  // Set the table mode.
+  COMMAND_SET_TABLE_MODE,
+
+  // Set the phrase endit index.
+  COMMAND_SET_PHRASE_EDIT_INDEX,
+
+  // Set the sequence index of a phrase entry.
+  COMMAND_SET_PHRASE_ENTRY,
 } command_type_t;
 
 typedef struct {
@@ -143,6 +152,16 @@ typedef struct {
     struct {
       uint8_t edit_sequence_index;
     } set_edit_sequence;
+    struct {
+      table_mode_t table_mode;
+    } set_table_mode;
+    struct {
+      uint8_t phrase_edit_index;
+    } set_phrase_edit_index;
+    struct {
+      uint8_t phrase_index;
+      uint8_t sequence_index;
+    } set_phrase_entry;
   } args;
 } command_t;
 
@@ -332,6 +351,37 @@ static inline command_t command_set_edit_sequence(uint8_t edit_sequence_index) {
                        .set_edit_sequence =
                          {
                            .edit_sequence_index = edit_sequence_index,
+                         },
+                     }};
+}
+
+static inline command_t command_set_table_mode(table_mode_t table_mode) {
+  return (command_t){.typ = COMMAND_SET_TABLE_MODE,
+                     .args = {
+                       .set_table_mode =
+                         {
+                           .table_mode = table_mode,
+                         },
+                     }};
+}
+
+static inline command_t command_set_phrase_edit_index(uint8_t phrase_edit_index) {
+  return (command_t){.typ = COMMAND_SET_PHRASE_EDIT_INDEX,
+                     .args = {
+                       .set_phrase_edit_index =
+                         {
+                           .phrase_edit_index = phrase_edit_index,
+                         },
+                     }};
+}
+
+static inline command_t command_set_phrase_entry(uint8_t phrase_index, uint8_t sequence_index) {
+  return (command_t){.typ = COMMAND_SET_PHRASE_ENTRY,
+                     .args = {
+                       .set_phrase_entry =
+                         {
+                           .phrase_index = phrase_index,
+                           .sequence_index = sequence_index,
                          },
                      }};
 }

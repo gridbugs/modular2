@@ -94,21 +94,21 @@ static void state_render_clock_state(state_t *state, int fg, int bg) {
 }
 
 static void state_render_clock_source(state_t *state, int fg, int bg) {
-  static char buf[16];
+  char buf[16];
   char *source_name = state->clock_source == CLOCK_SOURCE_EXTERNAL ? "EXT" : "INT";
   sprintf(buf, "CK:%s", source_name);
   display_text(buf, 0, 120, fg, bg, 0);
 }
 
 static void state_render_edit_mode(state_t *state, int fg, int bg) {
-  static char buf[16];
-  char *mode_string = state->edit_mode == EDIT_MODE_STEP ? "STEP   " : "INPLACE";
+  char buf[16];
+  char *mode_string = state->edit_mode == EDIT_MODE_STEP ? "STEP" : "INPL";
   sprintf(buf, "ED:%s", mode_string);
   display_text(buf, 0, 112, fg, bg, 0);
 }
 
 static void state_render_accent_type(state_t *state, int fg, int bg) {
-  static char buf[16];
+  char buf[16];
   char *accent_string = "";
   switch (state->accent_type) {
     case ACCENT_TYPE_RISE:
@@ -127,7 +127,14 @@ static void state_render_accent_type(state_t *state, int fg, int bg) {
 
 static void state_render_phrase(state_t *state, int fg, int bg) {
   char buf[16];
-  sprintf(buf, "PH:%d/%d", state->phrase.index + 1, state->phrase.length);
+  sprintf(buf, "PH:%02d/%02d", state->phrase.playback_index + 1, state->phrase.length);
+  display_text(buf, 64, 112, fg, bg, 0);
+}
+
+static void state_render_sequence(state_t *state, int fg, int bg) {
+  char buf[16];
+  sequence_t *sequence = state_current_playback_sequence(state);
+  sprintf(buf, "SQ:%02d/%02d", state->playback_index.step + 1, sequence->length);
   display_text(buf, 64, 104, fg, bg, 0);
 }
 
@@ -139,7 +146,7 @@ static void state_render_indices(state_t *state, int fg, int bg) {
 }
 
 static void state_render_octave(state_t *state, int fg, int bg) {
-  static char buf[2] = {0};
+  char buf[2] = {0};
   display_text("OCT:", 88, 0, fg, bg, 0);
   display_text("OCT:", 88, 8, fg, bg, 0);
   buf[0] = '0' + state->octave;
@@ -156,7 +163,16 @@ static void render_cursor_at(int index, char cursor_char, int fg, int bg) {
 }
 
 static void state_render_playback_cursor(state_t *state, char cursor_char, int fg, int bg) {
-  render_cursor_at(state->playback_index.step, cursor_char, fg, bg);
+  int index = 0;
+  switch (state->table_mode) {
+    case TABLE_MODE_SEQUENCE:
+      index = state->playback_index.step;
+      break;
+    case TABLE_MODE_PHRASE:
+      index = state->phrase.playback_index;
+      break;
+  }
+  render_cursor_at(index, cursor_char, fg, bg);
 }
 
 static void state_render_step(state_t *state, int step_index, int fg, int bg) {
@@ -167,9 +183,9 @@ static void state_render_step(state_t *state, int step_index, int fg, int bg) {
     display_text("        ", x, y, WHITE, BLACK, 0);
     return;
   }
-  static char buf[32];
+  char buf[16];
   int index_fg = GREY;
-  if (state_current_sequence_step_index(state) == step_index) {
+  if (state_current_sequence_edit_index(state) == step_index) {
     bg = BLUE;
     index_fg = fg;
   }
@@ -192,7 +208,7 @@ static void state_render_step(state_t *state, int step_index, int fg, int bg) {
 }
 
 static void state_render_setting(state_t *state, int fg, int bg) {
-  static char buf[32];
+  char buf[16];
   int y = 96;
   switch (state->setting_field) {
     case SETTING_FIELD_NONE:
@@ -214,15 +230,23 @@ static void state_render_setting(state_t *state, int fg, int bg) {
     case SETTING_FIELD_ACCENT_SIZE:
       sprintf(buf, "ACCSIZ: %3u/255", state->accent_size);
       break;
-    case SETTING_FIELD_SEQUENCE_LENGTH:
-      sequence_t *sequence = state_current_edit_sequence(state);
-      sprintf(buf, "LENGTH: %3u/16", sequence->length);
+    case SETTING_FIELD_LENGTH: {
+      switch (state->table_mode) {
+        case TABLE_MODE_SEQUENCE:
+          sequence_t *sequence = state_current_edit_sequence(state);
+          sprintf(buf, "LENGTH: %3u/16", sequence->length);
+          break;
+        case TABLE_MODE_PHRASE:
+          sprintf(buf, "LENGTH: %3u/16", state->phrase.length);
+          break;
+      }
       break;
+    }
   }
   display_text(buf, 0, y, fg, bg, 0);
 }
 
-static void state_render(state_t *state) {
+static void state_render_sequence_table(state_t *state) {
   int fg = WHITE;
   int bg = BLACK;
   state_render_mode(state, fg, bg);
@@ -240,7 +264,55 @@ static void state_render(state_t *state) {
   state_render_clock_source(state, fg, bg);
   state_render_accent_type(state, fg, bg);
   state_render_phrase(state, fg, bg);
+  state_render_sequence(state, fg, bg);
   state_render_edit_mode(state, fg, bg);
+}
+
+static void state_render_phrase_entry(state_t *state, int index, int fg, int bg) {
+  int x = ((index * 2) / MAX_SEQUENCE_LENGTH) * 64;
+  int y = SEQUENCE_TOP_Y + ((index % (MAX_SEQUENCE_LENGTH / 2)) * 8);
+  if (index >= state->phrase.length) {
+    display_text("        ", x, y, WHITE, BLACK, 0);
+    return;
+  }
+  char buf[16];
+  int index_fg = GREY;
+  if (state->phrase.edit_index == index) {
+    bg = RED;
+    index_fg = fg;
+  }
+  int sequence_index = state->phrase.sequence_indices[index];
+  sprintf(buf, "%02d SQ%02d", index + 1, sequence_index + 1);
+  display_text(buf, x + 8, y, index_fg, bg, 0);
+}
+
+static void state_render_phrase_table(state_t *state) {
+  int fg = WHITE;
+  int bg = BLACK;
+  state_render_mode(state, fg, bg);
+  state_render_indices(state, fg, bg);
+  state_render_octave(state, fg, bg);
+  for (int i = 0; i < MAX_SEQUENCE_LENGTH; i++) {
+    state_render_phrase_entry(state, i, fg, bg);
+    char cursor = (i == state->phrase.playback_index) ? '>' : ' ';
+    render_cursor_at(i, cursor, fg, bg);
+  }
+  state_render_clock_source(state, fg, bg);
+  state_render_accent_type(state, fg, bg);
+  state_render_phrase(state, fg, bg);
+  state_render_sequence(state, fg, bg);
+  state_render_edit_mode(state, fg, bg);
+}
+
+static void state_render(state_t *state) {
+  switch (state->table_mode) {
+    case TABLE_MODE_SEQUENCE:
+      state_render_sequence_table(state);
+      break;
+    case TABLE_MODE_PHRASE:
+      state_render_phrase_table(state);
+      break;
+  }
 }
 
 static void render_splash(void) {
@@ -285,20 +357,23 @@ static void handle_command(command_t command) {
     case COMMAND_SET_PLAYBACK_INDEX: {
       // Clear the playback cursor at its previous position.
       state_render_playback_cursor(&state_prev, ' ', fg, bg);
-      if (state_curr.playback_index.sequence == state_curr.edit_sequence_index) {
+      if (
+        state_curr.table_mode == TABLE_MODE_PHRASE ||
+        state_curr.playback_index.sequence == state_curr.edit_sequence_index) {
         // Render the playback cursor at its current position but only if the
         // playback cursor in within the currently edited sequence.
         state_render_playback_cursor(&state_curr, '>', fg, bg);
       }
       state_render_phrase(&state_curr, fg, bg);
+      state_render_sequence(&state_curr, fg, bg);
       state_render_indices(&state_curr, fg, bg);
       break;
     }
     case COMMAND_SET_EDIT_INDEX: {
       // Clear the edit cursor at its previous position.
-      state_render_step(&state_curr, state_current_sequence_step_index(&state_prev), WHITE, BLACK);
+      state_render_step(&state_curr, state_current_sequence_edit_index(&state_prev), WHITE, BLACK);
       // Render the edit cursor at its current position.
-      state_render_step(&state_curr, state_current_sequence_step_index(&state_curr), WHITE, BLACK);
+      state_render_step(&state_curr, state_current_sequence_edit_index(&state_curr), WHITE, BLACK);
       break;
     }
     case COMMAND_SET_STEP_NOTE: {
@@ -345,14 +420,30 @@ static void handle_command(command_t command) {
       break;
     }
     case COMMAND_SET_FIELD: {
-      if (command.args.set_field.setting_field == SETTING_FIELD_SEQUENCE_LENGTH) {
-        sequence_t *sequence_prev = state_current_edit_sequence(&state_prev);
-        sequence_t *sequence_curr = state_current_edit_sequence(&state_curr);
-        uint8_t original_length = sequence_prev->length;
-        uint8_t min_length = MIN_NAIVE(original_length, sequence_curr->length);
-        uint8_t max_length = MAX_NAIVE(original_length, sequence_curr->length);
-        for (uint8_t i = min_length; i < max_length; i++) {
-          state_render_step(&state_curr, i, fg, bg);
+      if (command.args.set_field.setting_field == SETTING_FIELD_LENGTH) {
+        switch (state_curr.table_mode) {
+          case TABLE_MODE_SEQUENCE: {
+            sequence_t *sequence_prev = state_current_edit_sequence(&state_prev);
+            sequence_t *sequence_curr = state_current_edit_sequence(&state_curr);
+            uint8_t original_length = sequence_prev->length;
+            uint8_t min_length = MIN_NAIVE(original_length, sequence_curr->length);
+            uint8_t max_length = MAX_NAIVE(original_length, sequence_curr->length);
+            for (uint8_t i = min_length; i < max_length; i++) {
+              state_render_step(&state_curr, i, fg, bg);
+            }
+            state_render_sequence(&state_curr, fg, bg);
+            break;
+          }
+          case TABLE_MODE_PHRASE: {
+            uint8_t original_length = state_prev.phrase.length;
+            uint8_t min_length = MIN_NAIVE(original_length, state_curr.phrase.length);
+            uint8_t max_length = MAX_NAIVE(original_length, state_curr.phrase.length);
+            for (uint8_t i = min_length; i < max_length; i++) {
+              state_render_phrase_entry(&state_curr, i, fg, bg);
+            }
+            state_render_phrase(&state_curr, fg, bg);
+            break;
+          }
         }
       }
       state_render_setting(&state_curr, fg, bg);
@@ -380,6 +471,21 @@ static void handle_command(command_t command) {
     }
     case COMMAND_SET_EDIT_SEQUENCE: {
       state_render(&state_curr);
+      break;
+    }
+    case COMMAND_SET_TABLE_MODE: {
+      state_render(&state_curr);
+      break;
+    }
+    case COMMAND_SET_PHRASE_EDIT_INDEX: {
+      // Clear the edit cursor at its previous position.
+      state_render_phrase_entry(&state_curr, state_prev.phrase.edit_index, WHITE, BLACK);
+      // Render the edit cursor at its current position.
+      state_render_phrase_entry(&state_curr, state_curr.phrase.edit_index, WHITE, BLACK);
+      break;
+    }
+    case COMMAND_SET_PHRASE_ENTRY: {
+      state_render_phrase_entry(&state_curr, command.args.set_phrase_entry.phrase_index, fg, bg);
       break;
     }
   }

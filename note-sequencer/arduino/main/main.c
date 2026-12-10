@@ -199,6 +199,8 @@ typedef enum {
 #define KEY_WITH_SHIFT_SEQUENCE_2 KEY_NOTE_E_2
 #define KEY_WITH_SHIFT_SEQUENCE_3 KEY_NOTE_F_2
 #define KEY_WITH_SHIFT_SEQUENCE_4 KEY_NOTE_G_2
+#define KEY_WITH_SHIFT_TABLE_MODE_SEQUENCE KEY_NOTE_B_2
+#define KEY_WITH_SHIFT_TABLE_MODE_PHRASE KEY_NOTE_C_3
 
 // This is a bit in the raw key matrix input, not the key_note_t type.
 #define KEY_SHIFT_BIT BIT(0)
@@ -268,10 +270,19 @@ static command_t state_command_add_to_accent_size(state_t *state, int8_t delta) 
   return command_set_field(SETTING_FIELD_ACCENT_SIZE, accent_size_clamped);
 }
 
-static command_t state_command_add_to_sequence_length(state_t *state, int8_t delta) {
-  int16_t sequence_length = (int16_t)(state_current_edit_sequence(state)->length) + (int16_t)delta;
-  uint8_t sequence_length_clamped = (uint8_t)CLAMP_NAIVE(1, sequence_length, MAX_SEQUENCE_LENGTH);
-  return command_set_field(SETTING_FIELD_SEQUENCE_LENGTH, sequence_length_clamped);
+static command_t state_command_add_to_length(state_t *state, int8_t delta) {
+  uint8_t initial_length = 0;
+  switch (state->table_mode) {
+    case TABLE_MODE_SEQUENCE:
+      initial_length = state_current_edit_sequence(state)->length;
+      break;
+    case TABLE_MODE_PHRASE:
+      initial_length = state->phrase.length;
+      break;
+  }
+  int16_t length = (int16_t)initial_length + (int16_t)delta;
+  uint8_t length_clamped = (uint8_t)CLAMP_NAIVE(1, length, MAX_SEQUENCE_LENGTH);
+  return command_set_field(SETTING_FIELD_LENGTH, length_clamped);
 }
 
 #define SECONDS_PER_MINUTE 60
@@ -646,22 +657,25 @@ int main(void) {
               }
               break;
             case KEY_WITH_SHIFT_SET_SEQUENCE_LENGTH:
-              push_and_apply_command(
-                &cb,
-                &st,
-                command_setting_field(SETTING_FIELD_SEQUENCE_LENGTH));
+              push_and_apply_command(&cb, &st, command_setting_field(SETTING_FIELD_LENGTH));
               break;
             case KEY_WITH_SHIFT_SEQUENCE_1:
-              push_and_apply_command(&cb, &st, command_set_edit_sequence(0));
+              push_and_apply_command(&cb, &st, state_command_number_key(&st, 0));
               break;
             case KEY_WITH_SHIFT_SEQUENCE_2:
-              push_and_apply_command(&cb, &st, command_set_edit_sequence(1));
+              push_and_apply_command(&cb, &st, state_command_number_key(&st, 1));
               break;
             case KEY_WITH_SHIFT_SEQUENCE_3:
-              push_and_apply_command(&cb, &st, command_set_edit_sequence(2));
+              push_and_apply_command(&cb, &st, state_command_number_key(&st, 2));
               break;
             case KEY_WITH_SHIFT_SEQUENCE_4:
-              push_and_apply_command(&cb, &st, command_set_edit_sequence(3));
+              push_and_apply_command(&cb, &st, state_command_number_key(&st, 3));
+              break;
+            case KEY_WITH_SHIFT_TABLE_MODE_SEQUENCE:
+              push_and_apply_command(&cb, &st, command_set_table_mode(TABLE_MODE_SEQUENCE));
+              break;
+            case KEY_WITH_SHIFT_TABLE_MODE_PHRASE:
+              push_and_apply_command(&cb, &st, command_set_table_mode(TABLE_MODE_PHRASE));
               break;
             default:
           }
@@ -814,11 +828,8 @@ int main(void) {
             &st,
             state_command_add_to_accent_size(&st, rotary_encoder_delta));
           break;
-        case SETTING_FIELD_SEQUENCE_LENGTH:
-          push_and_apply_command(
-            &cb,
-            &st,
-            state_command_add_to_sequence_length(&st, rotary_encoder_delta));
+        case SETTING_FIELD_LENGTH:
+          push_and_apply_command(&cb, &st, state_command_add_to_length(&st, rotary_encoder_delta));
           break;
       }
     }

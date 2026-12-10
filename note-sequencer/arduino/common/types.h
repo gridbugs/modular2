@@ -24,7 +24,7 @@ typedef enum {
   SETTING_FIELD_GLIDE_DURATION_RATIO,
   SETTING_FIELD_ACCENT_DURATION_RATIO,
   SETTING_FIELD_ACCENT_SIZE,
-  SETTING_FIELD_SEQUENCE_LENGTH,
+  SETTING_FIELD_LENGTH,
 } setting_field_t;
 
 typedef enum {
@@ -43,3 +43,8 @@ typedef struct {
 static inline step_index_t step_index(uint8_t sequence, uint8_t step) {
   return (step_index_t){.sequence = sequence, .step = step};
 }
+
+typedef enum {
+  TABLE_MODE_SEQUENCE,
+  TABLE_MODE_PHRASE,
+} table_mode_t;

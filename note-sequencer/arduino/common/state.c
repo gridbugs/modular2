@@ -22,16 +22,16 @@ void state_init(state_t *state) {
   state->accent_type = ACCENT_TYPE_FLAT;
   state->accent_duration_ratio = 127;
   state->accent_size = 255;
-  state->phrase.index = 0;
+  state->phrase.playback_index = 0;
+  state->phrase.edit_index = 0;
   state->phrase.length = 4;
+  state->table_mode = TABLE_MODE_SEQUENCE;
 }
 
-// NB. This doesn't change the current sequence, only the current step within
-// the current sequence.
 command_t state_command_increment_playback_index(state_t *state) {
   sequence_t *current_playback_sequence = state_current_playback_sequence(state);
   step_index_t new_playback_index = state->playback_index;
-  uint8_t new_phrase_index = state->phrase.index;
+  uint8_t new_phrase_index = state->phrase.playback_index;
   new_playback_index.step += 1;
   if (new_playback_index.step >= current_playback_sequence->length) {
     new_phrase_index = (new_phrase_index + 1) % state->phrase.length;
@@ -41,16 +41,27 @@ command_t state_command_increment_playback_index(state_t *state) {
   return command_set_playback_index(new_playback_index, new_phrase_index);
 }
 
-// NB. This doesn't change the current sequence, only the current step within
-// the current sequence.
 command_t state_command_add_to_edit_index(state_t *state, int8_t delta) {
-  sequence_t *current_edit_sequence = state_current_edit_sequence(state);
-  int8_t new_step_index = (((int8_t)state_current_sequence_step_index(state)) + delta);
-  while (new_step_index < 0) {
-    new_step_index += current_edit_sequence->length;
+  switch (state->table_mode) {
+    case TABLE_MODE_SEQUENCE: {
+      sequence_t *current_edit_sequence = state_current_edit_sequence(state);
+      int8_t new_step_index = ((int8_t)state_current_sequence_edit_index(state)) + delta;
+      while (new_step_index < 0) {
+        new_step_index += current_edit_sequence->length;
+      }
+      new_step_index = new_step_index % current_edit_sequence->length;
+      return command_set_edit_index(step_index(state->edit_sequence_index, new_step_index));
+    }
+    case TABLE_MODE_PHRASE: {
+      int8_t new_index = ((int8_t)state->phrase.edit_index) + delta;
+      while (new_index < 0) {
+        new_index += state->phrase.length;
+      }
+      new_index = new_index % state->phrase.length;
+      return command_set_phrase_edit_index(new_index);
+    }
   }
-  new_step_index = new_step_index % current_edit_sequence->length;
-  return command_set_edit_index(step_index(state->edit_sequence_index, new_step_index));
+  __builtin_unreachable();
 }
 
 command_t state_command_toggle_flags(state_t *state, uint8_t flags) {
@@ -62,6 +73,16 @@ command_t state_command_toggle_flags(state_t *state, uint8_t flags) {
     step->flags ^= flags;
     return command_set_step_flags(state_edit_index(state), step->flags);
   }
+}
+
+command_t state_command_number_key(state_t *state, uint8_t number) {
+  switch (state->table_mode) {
+    case TABLE_MODE_SEQUENCE:
+      return command_set_edit_sequence(number);
+    case TABLE_MODE_PHRASE:
+      return command_set_phrase_entry(state->phrase.edit_index, number);
+  }
+  __builtin_unreachable();
 }
 
 void state_clear_sequence(state_t *state) {
@@ -120,9 +141,17 @@ static void set_field(state_t *state, setting_field_t setting_field, uint8_t val
     case SETTING_FIELD_ACCENT_SIZE:
       state->accent_size = value;
       break;
-    case SETTING_FIELD_SEQUENCE_LENGTH:
-      state_current_edit_sequence(state)->length = value;
+    case SETTING_FIELD_LENGTH: {
+      switch (state->table_mode) {
+        case TABLE_MODE_SEQUENCE:
+          state_current_edit_sequence(state)->length = value;
+          break;
+        case TABLE_MODE_PHRASE:
+          state->phrase.length = value;
+          break;
+      }
       break;
+    }
     default:
     case SETTING_FIELD_NONE:
       break;
@@ -138,7 +167,7 @@ void state_apply_command(state_t *state, command_t command) {
       break;
     case COMMAND_SET_PLAYBACK_INDEX:
       state->playback_index = command.args.set_playback_index.step_index;
-      state->phrase.index = command.args.set_playback_index.phrase_index;
+      state->phrase.playback_index = command.args.set_playback_index.phrase_index;
       break;
     case COMMAND_SET_EDIT_INDEX:
       step_index_t step_index = command.args.set_edit_index.step_index;
@@ -200,6 +229,16 @@ void state_apply_command(state_t *state, command_t command) {
       break;
     case COMMAND_SET_EDIT_SEQUENCE:
       state->edit_sequence_index = command.args.set_edit_sequence.edit_sequence_index;
+      break;
+    case COMMAND_SET_TABLE_MODE:
+      state->table_mode = command.args.set_table_mode.table_mode;
+      break;
+    case COMMAND_SET_PHRASE_EDIT_INDEX:
+      state->phrase.edit_index = command.args.set_phrase_edit_index.phrase_edit_index;
+      break;
+    case COMMAND_SET_PHRASE_ENTRY:
+      state->phrase.sequence_indices[command.args.set_phrase_entry.phrase_index] =
+        command.args.set_phrase_entry.sequence_index;
       break;
   }
 }

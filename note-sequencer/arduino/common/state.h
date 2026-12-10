@@ -38,7 +38,8 @@ typedef struct {
 
 typedef struct {
   uint8_t sequence_indices[MAX_SEQUENCE_LENGTH];
-  uint8_t index;
+  uint8_t playback_index;
+  uint8_t edit_index;
   uint8_t length;
 } phrase_t;
 
@@ -62,6 +63,7 @@ typedef struct {
   uint8_t accent_duration_ratio;
   uint8_t accent_size;
   phrase_t phrase;
+  table_mode_t table_mode;
 } state_t;
 
 void state_init(state_t *state);
@@ -72,6 +74,7 @@ command_t state_command_add_to_edit_index(state_t *state, int8_t delta);
 // Toggles flags set in the bitfield `flags` of the live flags in live mode or
 // the current step in non-live mode.
 command_t state_command_toggle_flags(state_t *state, uint8_t flags);
+command_t state_command_number_key(state_t *state, uint8_t number);
 void state_clear_sequence(state_t *state);
 step_t *state_current_edit_step_ptr(state_t *state);
 step_t state_current_playback_step(state_t *state);
@@ -79,14 +82,14 @@ bool state_current_has_glide(state_t *state);
 bool state_current_has_accent(state_t *state);
 void state_apply_command(state_t *state, command_t command);
 
-static inline uint8_t state_current_sequence_step_index(state_t *state) {
+static inline uint8_t state_current_sequence_edit_index(state_t *state) {
   return state->sequences[state->edit_sequence_index].edit_step_index;
 }
 
 static inline step_index_t state_edit_index(state_t *state) {
   return (step_index_t){
     .sequence = state->edit_sequence_index,
-    .step = state_current_sequence_step_index(state),
+    .step = state_current_sequence_edit_index(state),
   };
 }
 
